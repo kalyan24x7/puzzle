@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Birthday Treasure Hunt — Cryptic Love Letter</title>
+  <style>
+    :root {
+      --bg: #0f172a;       /* slate-900 */
+      --panel: #111827;    /* gray-900 */
+      --muted: #94a3b8;    /* slate-400 */
+      --text: #e5e7eb;     /* gray-200 */
+      --accent: #38bdf8;   /* sky-400 */
+      --good: #34d399;     /* emerald-400 */
+      --bad: #f87171;      /* red-400 */
+      --hint: #fde68a;     /* amber-200 */
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+      background: linear-gradient(135deg, #0b1023, #0f172a 45%, #0b1023);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 18px 20px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      font-size: 18px;
+      margin: 0;
+      letter-spacing: 0.3px;
+      color: #f1f5f9;
+    }
+    .badge {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      padding: 16px;
+      flex: 1;
+    }
+    @media (max-width: 900px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+    .panel {
+      background: rgba(17, 24, 39, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 16px;
+      padding: 18px;
+      backdrop-filter: blur(6px);
+      position: relative;
+      overflow: hidden;
+    }
+    .panel h2 {
+      margin: 0 0 12px 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .progress {
+      width: 100%;
+      height: 10px;
+      background: rgba(148, 163, 184, 0.15);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 12px 0;
+    }
+    .bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #8b5cf6);
+      transition: width 300ms ease;
+    }
+    .question-box {
+      font-size: 18px;
+      line-height: 1.45;
+      background: rgba(2, 132, 199, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      margin-bottom: 10px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #0b1222;
+      color: var(--text);
+      outline: none;
+      font-size: 16px;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: linear-gradient(90deg, #22d3ee, #60a5fa);
+      color: #0b1023;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+      min-width: 110px;
+    }
+    button:active { transform: translateY(1px); }
+    .ghost-btn {
+      background: transparent;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--text);
+      min-width: auto;
+    }
+    .hint-bubble {
+      display: none;
+      position: absolute;
+      right: 16px;
+      top: 16px;
+      background: #1f2937;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 10px 12px;
+      border-radius: 12px;
+      max-width: 320px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+      z-index: 5;
+    }
+    .hint-icon {
+      position: absolute;
+      right: 16px;
+      top: 16px;
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.1);
+      color: #fde68a;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      cursor: pointer;
+      user-select: none;
+    }
+    .status {
+      min-height: 22px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .status.good { color: var(--good); }
+    .status.bad { color: var(--bad); }
+    .letter {
+      background: radial-gradient(1000px 600px at 100% 0%, rgba(56, 189, 248, 0.08), transparent 45%);
+      min-height: 280px;
+      border-radius: 12px;
+      border: 1px dashed rgba(148, 163, 184, 0.25);
+      padding: 14px;
+      font-size: 16px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+    .letter-part {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 6px 10px;
+      margin: 6px 6px 6px 0;
+      border-radius: 10px;
+    }
+    .footer {
+      padding: 10px 16px 18px;
+      display: flex;
+      gap: 8px;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+    }
+    .tiny {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .pill {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.15);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      color: #c7d2fe;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .hidden { display: none; }
+
+    /* Confetti (simple emoji burst) */
+    .confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 999;
+    }
+    .confetti span {
+      position: absolute;
+      top: -10px;
+      font-size: 18px;
+      animation: fall linear forwards;
+    }
+    @keyframes fall {
+      to { transform: translateY(110vh) rotate(720deg); opacity: 0.9; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Happy Birthday, My Soulmate 💫</h1>
+    <div class="badge" id="progressText">0 / 0 solved</div>
+  </header>
+
+  <div class="container">
+    <section class="panel" id="leftPanel">
+      <h2><span class="pill">Puzzle</span> Decode each clue to unlock the letter</h2>
+      <div class="progress" aria-hidden="true">
+        <div class="bar" id="bar"></div>
+      </div>
+
+      <div class="hint-icon" id="hintBtn" title="Show hint">?</div>
+      <div class="hint-bubble" id="hintBubble" role="note"></div>
+
+      <div class="question-box" id="questionBox">Loading question…</div>
+
+      <div class="row">
+        <input id="answerInput" type="text" placeholder="Type your answer here…" autocomplete="off" />
+        <button id="submitBtn">Submit</button>
+      </div>
+
+      <div class="row">
+        <button class="ghost-btn" id="skipBtn" title="Skip this question (you can come back later)">Skip</button>
+        <span class="status" id="statusMsg"></span>
+      </div>
+    </section>
+
+    <section class="panel" id="rightPanel">
+      <h2><span class="pill">Letter</span> Revealed in parts as you solve</h2>
+      <div id="letterBox" class="letter" aria-live="polite">
+        <div class="tiny">Solve puzzles to reveal the letter parts here…</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="footer">
+    <div>
+      <strong>Edit this file</strong> to change questions, hints, answers, and letter parts.
+      <span class="tiny">Everything is in the <code>QUESTIONS</code> array below.</span>
+    </div>
+    <div class="tiny">Progress autosaves in your browser.</div>
+  </div>
+
+  <div class="confetti hidden" id="confetti"></div>
+
+  <script>
+    /***************************************************************
+     * EDIT ME: Your Puzzle Data
+     * - question: string (what to display)
+     * - answer: string OR array of strings (accepted answers)
+     * - hint: string (shown when clicking the hint icon)
+     * - letterPart: string (revealed piece of the final letter)
+     ***************************************************************/
+    const QUESTIONS = [
+      {
+        question: "I’m not gold, yet I compound across 25 years. What am I?",
+        answer: ["love"],
+        hint: "Not money. Think with your heart.",
+        letterPart: "To my partner in dreams and daring,"
+      },
+      {
+        question: "Tiny and priceless, I fit inside a toy and your heart. Name me.",
+        answer: ["memory", "memories"],
+        hint: "Photos hold me. So do our inside jokes.",
+        letterPart: "Every small moment with you has grown like interest—into something extraordinary."
+      },
+      {
+        question: "Entrepreneurs chase me, but together we *build* me—time + trust. What is it?",
+        answer: ["wealth"],
+        hint: "Not just numbers. A life we design.",
+        letterPart: "Your courage to think bigger than life keeps me inspired and brave."
+      },
+      {
+        question: "We started as friends, now soulmates. How many years? (Type the number)",
+        answer: ["25", "twenty five", "twenty-five"],
+        hint: "Quarter century.",
+        letterPart: "25 years behind us, infinite ahead—always compounding."
+      },
+      {
+        question: "Two words: What am I to you? (Hint: 'co-___')",
+        answer: ["cofounder", "co-founder", "co founder"],
+        hint: "We pitch to life together.",
+        letterPart: "Thank you for being my forever co‑founder in love, life, and laughter."
+      },
+      // Add, remove, or edit entries as you like.
+    ];
+
+    /***************************************************************
+     * Helper: normalize answers (trim, lowercase, remove punctuation)
+     ***************************************************************/
+    const normalize = (s) => (s || "")
+      .toString()
+      .trim()
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    /***************************************************************
+     * State + persistence
+     ***************************************************************/
+    const STORAGE_KEY = "birthday_hunt_progress_v1";
+    let state = {
+      current: 0,
+      solved: [],   // array of indices solved true/false
+      revealed: []  // array of letter parts revealed (booleans)
+    };
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      const n = QUESTIONS.length;
+      if (saved) {
+        try {
+          const obj = JSON.parse(saved);
+          state.current = Math.min(obj.current ?? 0, n - 1);
+          state.solved = Array.isArray(obj.solved) ? obj.solved.slice(0, n) : Array(n).fill(false);
+          state.revealed = Array.isArray(obj.revealed) ? obj.revealed.slice(0, n) : Array(n).fill(false);
+        } catch { resetState(); }
+      } else {
+        resetState();
+      }
+      saveState();
+    }
+    function resetState() {
+      const n = QUESTIONS.length;
+      state.current = 0;
+      state.solved = Array(n).fill(false);
+      state.revealed = Array(n).fill(false);
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    /***************************************************************
+     * UI bindings
+     ***************************************************************/
+    const qBox = document.getElementById("questionBox");
+    const hintBtn = document.getElementById("hintBtn");
+    const hintBubble = document.getElementById("hintBubble");
+    const answerInput = document.getElementById("answerInput");
+    const submitBtn = document.getElementById("submitBtn");
+    const skipBtn = document.getElementById("skipBtn");
+    const statusMsg = document.getElementById("statusMsg");
+    const letterBox = document.getElementById("letterBox");
+    const bar = document.getElementById("bar");
+    const progressText = document.getElementById("progressText");
+    const confetti = document.getElementById("confetti");
+
+    function renderQuestion() {
+      const i = state.current;
+      const q = QUESTIONS[i];
+      qBox.textContent = q.question;
+      hintBubble.textContent = q.hint;
+      statusMsg.textContent = "";
+      answerInput.value = "";
+      updateProgress();
+      // Hide hint by default
+      hintBubble.style.display = "none";
+    }
+
+    function updateProgress() {
+      const total = QUESTIONS.length;
+      const solvedCount = state.solved.filter(Boolean).length;
+      const pct = total ? Math.round((solvedCount / total) * 100) : 0;
+      bar.style.width = pct + "%";
+      progressText.textContent = solvedCount + " / " + total + " solved";
+    }
+
+    function revealLetterPart(index) {
+      const partTxt = QUESTIONS[index].letterPart;
+      const span = document.createElement("span");
+      span.className = "letter-part";
+      span.textContent = partTxt;
+      letterBox.appendChild(span);
+      state.revealed[index] = true;
+    }
+
+    function renderRevealedLetter() {
+      letterBox.innerHTML = '<div class="tiny">Solve puzzles to reveal the letter parts here…</div>';
+      state.revealed.forEach((flag, i) => {
+        if (flag) revealLetterPart(i);
+      });
+    }
+
+    function nextUnsolved(fromIndex) {
+      const n = QUESTIONS.length;
+      for (let k = 1; k <= n; k++) {
+        const idx = (fromIndex + k) % n;
+        if (!state.solved[idx]) return idx;
+      }
+      return fromIndex;
+    }
+
+    function checkAnswer() {
+      const i = state.current;
+      const q = QUESTIONS[i];
+      const user = normalize(answerInput.value);
+      let answers = q.answer;
+      if (!Array.isArray(answers)) answers = [answers];
+      const ok = answers.map(normalize).some(a => a === user);
+      if (ok) {
+        statusMsg.textContent = "Correct!";
+        statusMsg.className = "status good";
+        if (!state.solved[i]) {
+          state.solved[i] = true;
+          revealLetterPart(i);
+          celebrate();
+        }
+        saveState();
+        // Move to next unsolved or finish
+        if (state.solved.every(Boolean)) {
+          // done
+          setTimeout(() => {
+            statusMsg.textContent = "All solved! Enjoy your complete letter 💖";
+          }, 300);
+        } else {
+          state.current = nextUnsolved(i);
+          setTimeout(renderQuestion, 450);
+        }
+        updateProgress();
+      } else {
+        statusMsg.textContent = "Not quite. Try again!";
+        statusMsg.className = "status bad";
+      }
+    }
+
+    function celebrate() {
+      // simple emoji confetti
+      confetti.classList.remove("hidden");
+      confetti.innerHTML = "";
+      const emojis = ["🎉","✨","💖","💫","🎊","🌟"];
+      const count = 40;
+      for (let i = 0; i < count; i++) {
+        const s = document.createElement("span");
+        s.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        s.style.left = Math.random() * 100 + "vw";
+        s.style.animationDuration = (3 + Math.random() * 2) + "s";
+        s.style.opacity = 0.8;
+        confetti.appendChild(s);
+      }
+      setTimeout(() => confetti.classList.add("hidden"), 4000);
+    }
+
+    // Events
+    hintBtn.addEventListener("click", () => {
+      hintBubble.style.display = hintBubble.style.display === "block" ? "none" : "block";
+    });
+    submitBtn.addEventListener("click", checkAnswer);
+    answerInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") checkAnswer();
+    });
+    skipBtn.addEventListener("click", () => {
+      // advance to next unsolved
+      state.current = nextUnsolved(state.current);
+      saveState();
+      renderQuestion();
+    });
+
+    // Init
+    loadState();
+    renderRevealedLetter();
+    renderQuestion();
+  </script>
+</body>
+</html>
